@@ -120,3 +120,49 @@ Smaller things: the starter references `cell_type_broad` in the plotting cells b
  And scVI ran on CPU rather than GPU, 60 epochs instead of 200, so the integration is probably weaker than it should be.
 
 
+# Module 10 — Medical Imaging AI: Build It, Then Break It
+
+**Name:** Bhuvanesh Karthik Nilavalagan
+**Task:** colorectal tumour vs normal (PathMNIST) · **My confounder:** a warm stain cast
+
+## What I did
+Fine-tuned a pretrained DenseNet121 on 600 tiles, probed it with Grad-CAM and occlusion, then designed my own confounder and retrained to see whether the model would learn it.
+
+## My confounder
+A systematic warm colour cast applied to every tumour tile, in training and validation. Labs differ in H&E staining protocol and scanners differ in white balance, so a site-specific colour shift is one of the best-documented batch effects in digital pathology — models have been caught learning the originating institution rather than the disease.
+
+## Results
+| | |
+|---|---|
+| clean model, test accuracy | 0.932 |
+| confounded model, validation | 1.000 |
+| tumour recall, cast present / removed | 1.000 / 0.340 |
+| normal tiles called tumour: confounded / clean control | 81.0% / 7.3% |
+
+The 73-point gap against the clean control is what proves the model learned this specific artifact rather than just being destabilised by an unfamiliar input.
+
+## What I noticed
+- The confounded model scored **better** on validation than the clean one. Validation alone would have passed it.
+- Grad-CAM couldn't detect it. A colour cast covers the whole tile, so there's no region to localise — and the heatmap came back looking perfectly normal. It isn't just uninformative here, it's actively reassuring.
+- Recall fell to 0.340, not 0.000. That's worse in a way: a model that fails completely is obvious, one that works sometimes fails intermittently, and intermittent failure survives review.
+
+# Module 11 — Multimodal Data Integration
+
+**Name:** Bhuvanesh Karthik Nilavalagan
+**Target:** 5-year survival · **Data:** synthetic stand-in
+
+## What I did
+Built the matched cohort (616 of 950), reduced the big blocks with PCA so they wouldn't drown clinical, ran all six fusion strategies, then broke the best model out by subtype and tested what happens when a slide is missing.
+
+## Results
+| | AUC |
+|---|---|
+| genomics / imaging / clinical | 0.667 / 0.599 / 0.559 |
+| late / early / joint | 0.700 / 0.843 / 0.847 |
+
+Fusion beat the best single modality by 0.033. Early beat late by 0.143 — four times larger. Basal was the weakest subgroup at 0.795. Dropping imaging cost late fusion 0.033 and early fusion 0.090.
+
+## What I noticed
+- Imaging is the only reason patients drop out. 616 have a slide, and the matched cohort is exactly 616 — every patient with imaging has the other two.
+- Her2 scraped in at exactly my n=25 cutoff and came out as the best subgroup, which is almost certainly the small sample rather than a real result.
+- Early fusion with imputed imaging (0.753) still beat late fusion with imaging fully present (0.700). I expected the robust strategy to win when data goes missing, and it didn't.
