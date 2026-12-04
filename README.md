@@ -166,3 +166,18 @@ Fusion beat the best single modality by 0.033. Early beat late by 0.143 — four
 - Imaging is the only reason patients drop out. 616 have a slide, and the matched cohort is exactly 616 — every patient with imaging has the other two.
 - Her2 scraped in at exactly my n=25 cutoff and came out as the best subgroup, which is almost certainly the small sample rather than a real result.
 - Early fusion with imputed imaging (0.753) still beat late fusion with imaging fully present (0.700). I expected the robust strategy to win when data goes missing, and it didn't.
+
+# Capstone — Structure-Guided Antibody Epitope Assessment of von Willebrand Factor Domains
+
+**Status:** in progress. The structural analysis is complete; the single-cell and spatial expression work is being built.
+
+**Interactive page:** [`docs/vwf-assessment/`](docs/vwf-assessment/) — open `index.html` locally, or browse to https://bhuvaneshkarthiknilavalagan.github.io/biot6900/vwf-assessment/ once GitHub Pages is enabled for the `docs/` folder.
+
+**Question:** is the RGD loop of the VWF C4 domain exposed enough to serve as an antibody epitope?
+
+- VWF is 2,813 aa, too large for AlphaFold DB, which hosts no full-length model. Of 48 PDB entries, only 6FWN (NMR) covers C4.
+- The RGD loop (P2506–S2516) presents 1,174 Å² of accessible surface, against an antibody footprint of 600–900 Å², and is comparable to the A1 GPIbα site targeted by caplacizumab (1,191 Å²).
+- A ColabFold AlphaFold2 model of C4 (pLDDT 91.5, pTM 0.69) reproduces all five disulfides of 6FWN and sits 3.3–5.7 Å Cα RMSD from the NMR ensemble, whose models differ from each other by 2.4–5.3 Å. The RGD hairpin is the least confident region in the prediction and the most mobile in the NMR ensemble.
+
+Sources: `modules/capstone/vwfanalysis.ipynb` and `AlphaFold2.ipynb` (ColabFold v1.6.3, job `vwf_c4`).
+
