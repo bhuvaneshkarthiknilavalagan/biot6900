@@ -1,0 +1,351 @@
+<meta charset="utf-8">
+<title>Structure-Guided Antibody Epitope Assessment of von Willebrand Factor Domains</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single lab-report column, one wide "bench" for the live 3D viewer, figures framed like plates. */
+:root{
+  --bg:#f6f7f8; --surface:#ffffff; --fg:#1c2127; --muted:#5d6670; --line:#dde1e5;
+  --rgd:#c0392b; --rgd-soft:#e7b3ad; --af:#2e6da4; --af-soft:#a9c4de; --nmr:#8a939c;
+  --ok:#2f7d4f; --warn:#a86a12;
+  --display:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121518; --surface:#1a1f24; --fg:#e6e9ec; --muted:#9aa3ad; --line:#2c333a;
+  --rgd:#e0605a; --rgd-soft:#7a3934; --af:#6aa3d8; --af-soft:#2f4d6a; --nmr:#8f98a1;
+  --ok:#5cb27f; --warn:#d99a3c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121518; --surface:#1a1f24; --fg:#e6e9ec; --muted:#9aa3ad; --line:#2c333a;
+  --rgd:#e0605a; --rgd-soft:#7a3934; --af:#6aa3d8; --af-soft:#2f4d6a; --nmr:#8f98a1;
+  --ok:#5cb27f; --warn:#d99a3c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:2rem 4rem}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:3rem}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(1.9rem,4.5vw,2.8rem);font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.45rem;font-weight:600}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0;max-width:68ch}
+.mono,code{font-family:var(--mono);font-size:.88em}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+section{display:grid;gap:1.1rem}
+header{display:grid;gap:1rem}
+.status{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.pill{font-family:var(--mono);font-size:.75rem;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--surface)}
+.pill.wip{color:var(--warn);border-color:var(--warn)}
+.lede{font-size:1.1rem;color:var(--muted)}
+.rgd{color:var(--rgd);font-weight:600}
+.afc{color:var(--af);font-weight:600}
+/* key numbers */
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.num{background:var(--surface);padding:1rem 1.1rem;display:grid;gap:.25rem;align-content:start}
+.num b{font-family:var(--display);font-size:1.7rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.num span{font-size:.85rem;color:var(--muted)}
+@media (max-width:760px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* plates */
+figure{margin:0;display:grid;gap:.5rem}
+.plate{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.6rem;overflow-x:auto}
+.plate img{display:block;margin:0 auto}
+figcaption{font-size:.85rem;color:var(--muted);max-width:80ch}
+/* viewer */
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:1rem;align-items:start}
+@media (max-width:820px){.bench{grid-template-columns:minmax(0,1fr)}}
+#viewer{position:relative;width:100%;aspect-ratio:4/3;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#viewer .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.9rem;padding:1rem;text-align:center}
+.controls{display:grid;gap:1rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem}
+.controls fieldset{border:0;margin:0;padding:0;display:grid;gap:.4rem}
+.controls legend{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+.controls label{display:flex;gap:.5rem;align-items:center;font-size:.92rem;cursor:pointer}
+.controls input{accent-color:var(--af)}
+.btn{font:inherit;font-size:.88rem;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:.4rem .7rem;cursor:pointer}
+.btn:hover{border-color:var(--af)}
+.btn:focus-visible,.controls input:focus-visible{outline:2px solid var(--af);outline-offset:2px}
+.key{display:grid;gap:.3rem;font-size:.85rem}
+.key i{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;margin-right:.45rem;vertical-align:-1px}
+.grad{height:.6rem;border-radius:3px;background:linear-gradient(90deg,#ff7d45,#ffdb13,#65cbf3,#0053d6)}
+.gradlab{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+/* charts */
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto}
+.chart svg{display:block;width:100%;min-width:560px;height:auto}
+.chart text{fill:var(--muted);font-family:var(--mono);font-size:11px}
+.chart .t{fill:var(--fg);font-family:var(--body);font-size:13px;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+@media (max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+/* table */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:.55rem .8rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.n{font-variant-numeric:tabular-nums;font-family:var(--mono);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.seq{font-family:var(--mono);font-size:.9rem;word-break:break-all;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;letter-spacing:.04em}
+.seq .r{color:var(--rgd);font-weight:600;background:color-mix(in srgb,var(--rgd) 12%,transparent)}
+.seq .l{color:var(--rgd)}
+/* status list */
+.todo{display:grid;gap:.6rem;margin:0;padding:0;list-style:none}
+.todo li{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:.8rem;align-items:baseline;padding:.7rem .9rem;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.todo li.building{border-left:3px solid var(--warn)}
+.tag{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
+.tag.done{color:var(--ok)}.tag.next{color:var(--warn)}.tag.idea{color:var(--muted)}
+.tag.build{color:var(--warn);display:inline-flex;align-items:center;gap:.4rem}
+.tag.build::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--warn);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.have{display:block;font-size:.82rem;color:var(--muted);margin-top:.2rem}
+footer{font-size:.82rem;color:var(--muted);display:grid;gap:.4rem;border-top:1px solid var(--line);padding-top:1.2rem}
+footer a{color:var(--af)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="status">
+    <span class="eyebrow">von Willebrand factor · UniProt P04275</span>
+    <span class="pill wip">work in progress</span>
+    <span class="pill">updated 4 Dec 2026</span>
+  </div>
+  <h1>Structure-Guided Antibody Epitope Assessment of von Willebrand Factor Domains</h1>
+  <p class="lede">Is the integrin-binding <span class="rgd">RGD loop</span> in the C4 domain exposed enough for an antibody to reach it? This page collects the structural analysis so far: the NMR structure 6FWN, a ColabFold <span class="afc">AlphaFold2</span> model of the same domain, and a direct comparison with the A1 domain, the binding site of the approved anti-VWF drug caplacizumab.</p>
+</header>
+
+<div class="nums" aria-label="Key results">
+  <div class="num"><b>2,813 aa</b><span>Full-length VWF. AlphaFold DB has no model for it (HTTP 404), only a 351-residue isoform.</span></div>
+  <div class="num"><b>1 of 48</b><span>PDB entries cover C4 (6FWN, NMR). Together, the 48 entries cover 75% of the sequence.</span></div>
+  <div class="num"><b>1,174 Å²</b><span>Exposed surface of the RGD loop (P2506–S2516). A typical antibody footprint is 600–900 Å².</span></div>
+  <div class="num"><b>pLDDT 91.5</b><span>Mean confidence of the AlphaFold2 C4 model. It has the same 5 disulfides as the NMR structure.</span></div>
+</div>
+
+<section>
+  <span class="eyebrow">1 · Where C4 sits</span>
+  <h2>A1 has the drug. C4 has the tumour-cell handle.</h2>
+  <p>VWF is too large for full-chain prediction, so the analysis goes domain by domain. A1 binds platelet GPIbα and has 20+ solved structures. C4 carries the RGD motif (residues 2507–2509), which binds β3 integrins and is implicated in tumour-cell adhesion. Only one structure has been solved for it.</p>
+  <figure>
+    <div class="plate"><img src="vwf_domain_map.png" alt="VWF domain map: A1 highlighted in blue at residues 1263–1464, C4 highlighted in red at 2497–2577 with the RGD motif at 2507–2509" width="1100"></div>
+    <figcaption>VWF domain architecture. Blue is A1, the caplacizumab target. Red is C4, with the RGD motif marked.</figcaption>
+  </figure>
+  <figure>
+    <div class="plate"><img src="pdb_coverage.png" alt="Experimental structural coverage of VWF along its 2,813 residues" width="900"></div>
+    <figcaption>Residues covered by at least one PDB entry: 2,109 of 2,813 (75.0%). The coverage is concentrated in the N-terminal half.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <span class="eyebrow">2 · Live structure</span>
+  <h2>NMR and AlphaFold2, superposed</h2>
+  <p>Grey is 6FWN model 1, the experimental NMR structure. Blue is the top-ranked ColabFold model, fitted on the domain core. Drag to rotate and scroll to zoom. Turn on the confidence colouring to see that the RGD hairpin is the least certain part of the prediction.</p>
+  <div class="bench">
+    <div id="viewer" role="img" aria-label="3D view of the VWF C4 domain"><div class="msg" id="vmsg">Loading structures…</div></div>
+    <div class="controls">
+      <fieldset>
+        <legend>Show</legend>
+        <label><input type="checkbox" id="showNmr" checked> NMR 6FWN, model 1</label>
+        <label><input type="checkbox" id="showAf" checked> AlphaFold2, rank 1</label>
+        <label><input type="checkbox" id="showSurf"> Surface (NMR)</label>
+      </fieldset>
+      <fieldset>
+        <legend>Colour AlphaFold2 by</legend>
+        <label><input type="radio" name="afcol" id="colFlat" value="flat" checked> Single colour</label>
+        <label><input type="radio" name="afcol" id="colPlddt" value="plddt"> pLDDT confidence</label>
+      </fieldset>
+      <fieldset>
+        <legend>Highlight</legend>
+        <label><input type="checkbox" id="showRgd" checked> RGD sticks + W2514</label>
+        <label><input type="checkbox" id="showSS"> Disulfide cysteines</label>
+      </fieldset>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button class="btn" id="spin" type="button">Spin</button>
+        <button class="btn" id="focus" type="button">Zoom to loop</button>
+        <button class="btn" id="reset" type="button">Reset view</button>
+      </div>
+      <div class="key">
+        <div><i style="background:var(--nmr)"></i>NMR 6FWN</div>
+        <div><i style="background:var(--af)"></i>AlphaFold2</div>
+        <div><i style="background:var(--rgd)"></i>RGD 2507–2509</div>
+        <div><i style="background:var(--rgd-soft)"></i>Loop 2506–2516</div>
+        <div id="plddtKey" hidden><div class="grad"></div><div class="gradlab"><span>50</span><span>70</span><span>90+</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">3 · Does AlphaFold2 agree with experiment?</span>
+  <h2>The core agrees. The loop is predicted with less confidence.</h2>
+  <p>The ColabFold model (81 residues, no templates, MSA from MMseqs2) ranks its best model at pLDDT 91.5 and pTM 0.69. It reproduces all five disulfide bonds of 6FWN exactly. Its Cα RMSD to the 20 NMR models is 3.3–5.7 Å (mean 4.4 Å). The NMR models differ from each other by 2.4–5.3 Å (mean 3.5 Å), so the prediction falls just outside the experimental ensemble.</p>
+  <div class="chart"><svg id="plddtChart" viewBox="0 0 900 270" aria-label="Per-residue pLDDT and deviation from NMR"></svg></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Measure</th><th>AlphaFold2 (rank 1)</th><th>NMR 6FWN</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>Disulfide bonds</td><td class="n">2499–2533, 2528–2570, 2549–2571, 2557–2576, 2565–2574</td><td class="n">identical</td><td>The fold topology is right.</td></tr>
+      <tr><td>Cα RMSD</td><td class="n">3.3–5.7 Å to the 20 models</td><td class="n">2.4–5.3 Å between models</td><td>Close to experimental variation, not inside it.</td></tr>
+      <tr><td>RGD pLDDT</td><td class="n">R 78.6 · G 77.5 · D 81.2</td><td class="n">SD of SASA up to ±19.6 Å²</td><td>Both methods flag the hairpin as mobile.</td></tr>
+      <tr><td>Loop exposed surface</td><td class="n">1,148 Å²</td><td class="n">1,174 Å² (20-model mean)</td><td>Epitope-sized in both.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <span class="eyebrow">4 · Is the loop an epitope?</span>
+  <h2>The RGD loop is as exposed as the caplacizumab site</h2>
+  <p>Solvent-accessible surface was computed with the Shrake–Rupley method (Biopython). For C4 the value is averaged over all 20 NMR models. The loop was defined by extending outward from G2508 while each residue stayed above 40 Å². The A1 comparison uses the 24 residues that contact GPIbα in the 1M10 complex, measured in unbound 1IJB.</p>
+  <div class="seq" aria-label="C4 sequence 2497 to 2577 with the loop and RGD highlighted">SACEVVTGS<span class="l">P</span><span class="r">RGD</span><span class="l">SQSSWKS</span>VGSQWASPENPCLINECVRVKEEVFIQQRNVSCPQLEVPVCPSGFQLSCKTSACCPSCRCE</div>
+  <div class="two">
+    <div class="chart"><svg id="loopChart" viewBox="0 0 520 300" aria-label="Per-residue exposure across the loop, NMR vs AlphaFold2"></svg></div>
+    <div class="chart"><svg id="totChart" viewBox="0 0 520 300" aria-label="Total exposed surface compared with antibody footprint"></svg></div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">5 · Prediction uncertainty</span>
+  <h2>Predicted aligned error</h2>
+  <figure>
+    <div class="plate"><img src="af2_pae.png" alt="Predicted aligned error maps for the five ColabFold models" width="1100"></div>
+    <figcaption>PAE for the five ColabFold models (axes are model positions 1–81, which correspond to VWF residues 2497–2577). The red patch near positions 8–15 against 55–65 shows where the model is unsure how the RGD hairpin sits relative to the C-terminal half. It agrees with the low pLDDT in that region.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <span class="eyebrow">6 · Status</span>
+  <h2>Where the work stands</h2>
+  <p>The structural half is finished and is what this page shows. The expression half is being built now: the pipelines already run in this project on practice data, and are being pointed at VWF and its integrin receptors.</p>
+  <ul class="todo">
+    <li><span class="tag done">done</span><span>Survey of available structures: AlphaFold DB has no full-length model, there are 48 PDB entries, and C4 has only 6FWN.</span></li>
+    <li><span class="tag done">done</span><span>RGD loop exposure across 20 NMR models compared with the A1 GPIbα interface taken from 1M10/1IJB.</span></li>
+    <li><span class="tag done">done</span><span>ColabFold AlphaFold2 of C4 (2497–2577), with RMSD, disulfide and SASA checks against 6FWN.</span></li>
+    <li class="building"><span class="tag build">building</span><span>Multi-domain C3–C4–C5 prediction (2400–2650, 251 aa), to see whether the neighbouring domains fold back over the loop.
+      <span class="have">In hand: the 251-residue sequence, extracted and checked. Pending: the ColabFold run and the same RMSD and SASA comparison used for C4.</span></span></li>
+    <li class="building"><span class="tag build">building</span><span>Single-cell expression: which cell types co-express <code>VWF</code> and the RGD receptors <code>ITGAV</code>, <code>ITGB3</code> and <code>ITGA2B</code>. An epitope is only worth targeting if the two sides meet on real cells.
+      <span class="have">In hand: a working scRNA-seq pipeline in this project, run end to end on the pbmc3k practice dataset. Pending: a dataset with endothelium and tumour cells, then the co-expression read-out.</span></span></li>
+    <li class="building"><span class="tag build">building</span><span>Spatial transcriptomics: whether VWF-high vessel spots sit beside integrin-high tumour spots, so the two could meet in tissue rather than only in solution.
+      <span class="have">In hand: a working Visium pipeline, run on the practice slide. Pending: a tumour slide and the neighbourhood test between the two spot classes.</span></span></li>
+    <li><span class="tag next">next</span><span>Model C4 bound to αvβ3 or αIIbβ3, to check whether the exposed loop surface is the same surface the integrin covers. Waiting on the C3–C4–C5 model above.</span></li>
+    <li><span class="tag idea">open</span><span>Glycosylation: C4 contains an N-glycosylation sequon at N2546 (NVS). Check whether a glycan there would shield part of the loop.</span></li>
+  </ul>
+</section>
+
+<footer>
+  <div>Sources: analysis notebook <code>vwfanalysis.ipynb</code>; ColabFold v1.6.3 run in <code>AlphaFold2.ipynb</code> (job <code>vwf_c4</code>, alphafold2_ptm, 3 recycles, no templates, no relaxation). The AF2-vs-NMR comparison on this page was computed from the rank-1 model saved in that notebook.</div>
+  <div>Structures: <a href="https://www.rcsb.org/structure/6FWN" target="_blank" rel="noopener">6FWN</a> · <a href="https://www.rcsb.org/structure/1IJB" target="_blank" rel="noopener">1IJB</a> · <a href="https://www.rcsb.org/structure/1M10" target="_blank" rel="noopener">1M10</a> · <a href="https://www.uniprot.org/uniprotkb/P04275" target="_blank" rel="noopener">UniProt P04275</a>. 3D viewer: 3Dmol.js.</div>
+</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/3dmol@2.4.0/build/3Dmol-min.js"></script>
+<script>
+const D={
+ plddt:[85.8,94.8,94.9,94.0,91.9,87.2,80.8,77.8,73.9,72.0,78.6,77.5,81.2,79.9,83.3,89.5,91.3,95.1,96.2,97.4,97.3,96.1,97.2,96.5,94.7,93.8,91.2,86.7,88.4,91.8,92.5,94.7,95.7,95.8,95.9,97.2,97.5,97.4,96.9,94.1,93.1,93.9,96.1,97.0,95.4,95.7,95.8,95.4,95.2,96.2,94.3,93.6,91.8,90.1,90.7,89.2,85.6,88.1,88.8,92.5,94.4,94.6,94.9,94.2,95.1,94.7,93.9,93.5,92.9,92.1,89.8,82.5,83.9,92.7,93.0,92.9,92.2,93.2,92.7,93.8,91.2],
+ dev:[2.7,1.99,1.17,1.1,1.06,1.06,1.33,1.3,3.64,6.88,4.11,3.55,3.38,3.03,2.37,1.05,1.16,1.1,1.23,1.4,2.53,2.88,2.36,2.43,2.43,2.52,2.26,2.34,4.01,5.43,7.02,4.7,2.03,1.85,1.56,2.24,2.11,2.75,3.4,3.99,5.25,4.41,4.14,2.78,1.83,1.3,1.5,1.4,1.54,2.1,3.18,4.45,3.4,3.43,2.75,3.38,3.43,0.48,4.33,7.22,6.85,5.76,5.88,5.25,4.53,3.65,2.18,1.84,1.03,0.98,1.75,3.01,2.69,4.72,4.27,3.44,3.1,2.17,2.99,3.61,3.92],
+ loopLab:["P2506","R2507","G2508","D2509","S2510","Q2511","S2512","S2513","W2514","K2515","S2516"],
+ nmrLoop:[152.1,223.5,69.1,84.3,64.6,134.8,68.4,41.3,166.3,95.3,74.3],
+ afLoop:[134.4,212.7,67.8,93.5,95.7,126.7,71.6,43.3,159.1,74.0,72.0]
+};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS="http://www.w3.org/2000/svg";
+function el(t,a,p,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p&&p.appendChild(e);return e}
+
+function drawPlddt(){
+  const s=document.getElementById("plddtChart");s.innerHTML="";
+  const W=900,L=50,R=50,T=34,H=180,B=T+H,n=D.plddt.length;
+  const x=i=>L+(i)*(W-L-R)/(n-1);
+  const y=v=>B-(v-50)/50*H;          // pLDDT 50..100
+  const y2=v=>B-v/8*H;               // deviation 0..8 Å
+  el("text",{x:L,y:16,class:"t"},s,"Per-residue confidence (pLDDT) and distance from NMR model 1");
+  el("rect",{x:x(9)-4,y:T,width:x(19)-x(9)+8,height:H,fill:css("--rgd"),opacity:.1},s);
+  el("text",{x:(x(9)+x(19))/2,y:T+14,"text-anchor":"middle",fill:css("--rgd")},s,"RGD loop");
+  [50,70,90,100].forEach(v=>{el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:css("--line")},s);el("text",{x:L-8,y:y(v)+4,"text-anchor":"end"},s,v)});
+  [0,4,8].forEach(v=>el("text",{x:W-R+8,y:y2(v)+4},s,v+" Å"));
+  el("line",{x1:L,x2:W-R,y1:y(70),y2:y(70),stroke:css("--warn"),"stroke-dasharray":"4 4"},s);
+  let pd="";D.dev.forEach((v,i)=>pd+=(i?"L":"M")+x(i).toFixed(1)+" "+y2(v).toFixed(1));
+  el("path",{d:pd,fill:"none",stroke:css("--nmr"),"stroke-width":1.5},s);
+  let pa="M"+x(0)+" "+B;D.plddt.forEach((v,i)=>pa+="L"+x(i).toFixed(1)+" "+y(v).toFixed(1));pa+="L"+x(n-1)+" "+B+"Z";
+  el("path",{d:pa,fill:css("--af"),opacity:.12},s);
+  let pl="";D.plddt.forEach((v,i)=>pl+=(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1));
+  el("path",{d:pl,fill:"none",stroke:css("--af"),"stroke-width":2.2},s);
+  [2497,2510,2530,2550,2577].forEach(r=>el("text",{x:x(r-2497),y:B+18,"text-anchor":"middle"},s,r));
+  el("text",{x:(L+W-R)/2,y:B+36,"text-anchor":"middle"},s,"VWF residue");
+  const lg=[[css("--af"),"pLDDT (left axis)"],[css("--nmr"),"Cα distance after fit (right axis)"],[css("--warn"),"pLDDT 70"]];
+  lg.forEach(([c,t],i)=>{const gx=L+[0,170,470][i];el("rect",{x:gx,y:B+48,width:14,height:4,fill:c},s);el("text",{x:gx+20,y:B+53},s,t)});
+}
+function drawLoop(){
+  const s=document.getElementById("loopChart");s.innerHTML="";
+  const L=44,T=34,H=190,B=T+H,W=510,n=11,bw=(W-L)/n;
+  const y=v=>B-v/240*H;
+  el("text",{x:0,y:16,class:"t"},s,"Exposure per loop residue (Å²)");
+  [0,80,160,240].forEach(v=>{el("line",{x1:L,x2:W,y1:y(v),y2:y(v),stroke:css("--line")},s);el("text",{x:L-6,y:y(v)+4,"text-anchor":"end"},s,v)});
+  el("line",{x1:L,x2:W,y1:y(40),y2:y(40),stroke:css("--muted"),"stroke-dasharray":"3 3"},s);
+  D.loopLab.forEach((lab,i)=>{
+    const cx=L+i*bw, rgd=i>=1&&i<=3;
+    el("rect",{x:cx+bw*.12,y:y(D.nmrLoop[i]),width:bw*.36,height:B-y(D.nmrLoop[i]),fill:rgd?css("--rgd"):css("--rgd-soft")},s);
+    el("rect",{x:cx+bw*.52,y:y(D.afLoop[i]),width:bw*.36,height:B-y(D.afLoop[i]),fill:css("--af")},s);
+    el("text",{x:cx+bw/2,y:B+14,"text-anchor":"end",transform:`rotate(-45 ${cx+bw/2} ${B+14})`},s,lab);
+  });
+  el("rect",{x:L,y:T-14,width:10,height:10,fill:css("--rgd")},s);el("text",{x:L+14,y:T-5},s,"NMR (20-model mean)");
+  el("rect",{x:L+170,y:T-14,width:10,height:10,fill:css("--af")},s);el("text",{x:L+184,y:T-5},s,"AlphaFold2");
+}
+function drawTot(){
+  const s=document.getElementById("totChart");s.innerHTML="";
+  const L=48,T=34,H=210,B=T+H,W=510;
+  const y=v=>B-v/1400*H;
+  el("text",{x:0,y:16,class:"t"},s,"Total exposed surface (Å²)");
+  el("rect",{x:L,y:y(900),width:W-L,height:y(600)-y(900),fill:css("--muted"),opacity:.13},s);
+  el("text",{x:W-4,y:y(750)+4,"text-anchor":"end"},s,"antibody footprint 600–900");
+  [0,400,800,1200].forEach(v=>{el("line",{x1:L,x2:W,y1:y(v),y2:y(v),stroke:css("--line")},s);el("text",{x:L-6,y:y(v)+4,"text-anchor":"end"},s,v)});
+  const bars=[["A1 GPIbα site",1190.7,css("--af")],["C4 loop, NMR",1174.0,css("--rgd")],["C4 loop, AF2",1148.0,css("--rgd")],["RGD only",376.9,css("--rgd-soft")]];
+  const bw=(W-L)/bars.length;
+  bars.forEach(([lab,v,c],i)=>{const cx=L+i*bw;
+    el("rect",{x:cx+bw*.18,y:y(v),width:bw*.64,height:B-y(v),fill:c,opacity:i==2?.75:1},s);
+    el("text",{x:cx+bw/2,y:y(v)-6,"text-anchor":"middle",fill:css("--fg")},s,Math.round(v).toLocaleString());
+    el("text",{x:cx+bw/2,y:B+16,"text-anchor":"middle"},s,lab);});
+}
+function drawAll(){drawPlddt();drawLoop();drawTot()}
+drawAll();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{drawAll();restyle()});
+new MutationObserver(()=>{drawAll();restyle()}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+/* ---------- 3D viewer ---------- */
+let v=null,mN=null,mA=null,spinning=false;
+const $=id=>document.getElementById(id);
+function restyle(){
+  if(!v)return;
+  v.setBackgroundColor(css("--surface"));
+  v.setStyle({},{});v.removeAllSurfaces();
+  const loop={resi:"2506-2516"},rgd={resi:"2507-2509"};
+  if($("showNmr").checked){
+    v.setStyle({model:0},{cartoon:{color:css("--nmr"),opacity:.95}});
+    v.addStyle({model:0,...loop},{cartoon:{color:css("--rgd-soft")}});
+    v.addStyle({model:0,...rgd},{cartoon:{color:css("--rgd")}});
+    if($("showRgd").checked){
+      v.addStyle({model:0,...rgd},{stick:{colorscheme:"redCarbon",radius:.25}});
+      v.addStyle({model:0,resi:2514},{stick:{colorscheme:"orangeCarbon",radius:.22}});
+    }
+    if($("showSS").checked)v.addStyle({model:0,resn:"CYS"},{stick:{colorscheme:"yellowCarbon",radius:.2}});
+    if($("showSurf").checked)v.addSurface($3Dmol.SurfaceType.VDW,{opacity:.35,color:css("--nmr")},{model:0});
+  }
+  if($("showAf").checked){
+    const pl=$("colPlddt").checked;
+    v.setStyle({model:1},{cartoon:pl?{colorscheme:{prop:"b",gradient:"roygb",min:50,max:90}}:{color:css("--af")}});
+    if($("showRgd").checked)v.addStyle({model:1,...rgd},{stick:{color:css("--af"),radius:.2}});
+  }
+  $("plddtKey").hidden=!$("colPlddt").checked;
+  v.render();
+}
+async function boot(){
+  if(!window.$3Dmol){$("vmsg").textContent="The 3D viewer library did not load. The charts below still work.";return}
+  try{
+    const [a,b]=await Promise.all(["c4_nmr_6fwn_model1.pdb","c4_af2_rank1_aligned.pdb"].map(f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.text()})));
+    $("vmsg").remove();
+    v=$3Dmol.createViewer($("viewer"),{backgroundColor:css("--surface")});
+    mN=v.addModel(a,"pdb");mA=v.addModel(b,"pdb");
+    v.resize();restyle();v.zoomTo();v.zoom(1.3);v.render();
+  }catch(e){$("vmsg").textContent="Could not load the structure files ("+e.message+"). Open this page from a web server, not as a local file."}
+}
+["showNmr","showAf","showSurf","showRgd","showSS","colFlat","colPlddt"].forEach(id=>$(id).addEventListener("change",restyle));
+$("spin").addEventListener("click",()=>{if(!v)return;spinning=!spinning;v.spin(spinning?"y":false);$("spin").textContent=spinning?"Stop":"Spin"});
+$("focus").addEventListener("click",()=>{if(v){v.zoomTo({resi:"2504-2518"},600)}});
+$("reset").addEventListener("click",()=>{if(v){v.zoomTo({},600)}});
+addEventListener("resize",()=>v&&v.resize());
+boot();
+</script>
