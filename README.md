@@ -166,3 +166,24 @@ Fusion beat the best single modality by 0.033. Early beat late by 0.143 — four
 - Imaging is the only reason patients drop out. 616 have a slide, and the matched cohort is exactly 616 — every patient with imaging has the other two.
 - Her2 scraped in at exactly my n=25 cutoff and came out as the best subgroup, which is almost certainly the small sample rather than a real result.
 - Early fusion with imputed imaging (0.753) still beat late fusion with imaging fully present (0.700). I expected the robust strategy to win when data goes missing, and it didn't.
+
+# Module 12 — Clinical Trial Design
+
+**Name:** Bhuvanesh Karthik Nilavalagan
+**Disease:** Non-small cell lung cancer
+**Cohort:** NCCTG lung (228 patients, 165 events)
+
+## What I did
+Scored patients with a clinical risk signature, split into tertiles and tested whether they separate (they do, log-rank p = 0.00013). Chose a stratified design, powered it on overall survival at HR 0.70, pulled the lung adenocarcinoma landscape from ClinicalTrials.gov, and simulated whether 426 patients can actually be enrolled.
+
+## Results
+- Median survival: low 394 days, intermediate 363, high 212
+- 247 events needed, which is 426 patients at a 72% event rate and 20% dropout
+- 600 trials in the registry, 117 recruiting now, 17% stopped early
+- 426 patients at 25 sites: median 17.0 months, 95th percentile 20.6
+
+## One thing to flag
+My signature from Parts I and II ranks genes, not patients, and this cohort has no expression data, so I could not score patients on it. I used a clinical stand-in built from ECOG performance status, weight loss, age and Karnofsky score. It works as a prognostic signature, but it is not the gene-level signature, and that is why I argued for a stratified design rather than enrichment.
+
+## What did not run
+Nothing failed. `lifelines` was not in the environment at the start and needed installing before the notebook would run. The ClinicalTrials.gov API worked, so the cached fallback was not used.
