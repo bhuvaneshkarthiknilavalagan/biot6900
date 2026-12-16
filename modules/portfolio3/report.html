@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BIOT 6900 Portfolio Deliverable 3: Clinical AI Application</title>
+<style>
+  @page { size: Letter; margin: 0.6in 0.65in 0.6in 0.65in;
+          @bottom-center { content: counter(page); font: 8pt Helvetica, Arial, sans-serif; color: #6B7280; } }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Charter", "Georgia", serif; font-size: 9.9pt; line-height: 1.38; color: #1F2933; margin: 0; }
+  h1 { font-family: Helvetica, Arial, sans-serif; font-size: 17pt; margin: 0 0 2pt 0; letter-spacing: -0.2px; }
+  .sub { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #4B5563; margin-bottom: 8pt; }
+  .sub a { color: #2B6CB0; text-decoration: none; }
+  h2 { font-family: Helvetica, Arial, sans-serif; font-size: 11.3pt; margin: 11pt 0 3pt 0; color: #111827;
+       border-bottom: 0.6pt solid #D1D5DB; padding-bottom: 1.5pt; break-after: avoid; }
+  p { margin: 0 0 5.5pt 0; text-align: justify; hyphens: auto; }
+  .q { background: #F3F6FA; border-left: 2.5pt solid #2B6CB0; padding: 5pt 9pt; margin: 4pt 0 7pt 0; }
+  .q p { margin: 0; }
+  .flag { background: #FFF7ED; border-left: 2.5pt solid #C05621; padding: 4pt 9pt; margin: 4pt 0 7pt 0; font-size: 9.3pt; }
+  .flag p { margin: 0; }
+  figure { margin: 6pt 0 8pt 0; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figcaption { font-family: Helvetica, Arial, sans-serif; font-size: 8.1pt; line-height: 1.35; color: #374151; margin-top: 3pt; text-align: justify; }
+  figcaption b { color: #111827; }
+  table { border-collapse: collapse; font-family: Helvetica, Arial, sans-serif; font-size: 8.3pt; margin: 3pt 0 7pt 0; width: 100%; break-inside: avoid; }
+  th { text-align: left; border-bottom: 0.8pt solid #374151; padding: 2pt 5pt; font-weight: 600; }
+  td { border-bottom: 0.4pt solid #E5E7EB; padding: 1.8pt 5pt; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .cap { font-family: Helvetica, Arial, sans-serif; font-size: 8.1pt; color: #374151; margin: 0 0 1pt 0; }
+  .refs { font-size: 8.3pt; line-height: 1.32; }
+  .refs p { margin: 0 0 2.5pt 0; padding-left: 14pt; text-indent: -14pt; text-align: left; }
+  .small { font-size: 8.6pt; color: #374151; }
+  ul { margin: 0 0 5pt 0; padding-left: 15pt; } li { margin-bottom: 2.5pt; }
+</style>
+</head>
+<body>
+<h1>Who Should Be Stratified? A Risk Model for Lung Adenocarcinoma Trial Enrolment</h1>
+<div class="sub">BIOT 6900 · Portfolio Deliverable 3: Clinical AI Application · Bhuvanesh Karthik Nilavalagan · Fall 2026<br>
+Repository (Part III lab notebooks, Modules 9–12): <a href="https://github.com/bhuvaneshkarthiknilavalagan/biot6900">github.com/bhuvaneshkarthiknilavalagan/biot6900</a></div>
+
+<h2>1. The clinical question</h2>
+<div class="q"><p><b>Can the information we have about a patient with advanced lung adenocarcinoma when they enter a trial tell us how likely they are to die, well enough to sort patients into risk groups before randomisation?</b></p></div>
+<p>This is a patient stratification question, and the person it helps is a trialist designing enrolment, not a doctor at the bedside. In advanced lung cancer, how long someone lives depends heavily on how unwell they already are when they start. If one arm of a trial happens to get more of the sicker patients, the drug can look worse than it is, or a useless drug can look like it works. Randomising within risk groups prevents that. So the question is not just whether a model predicts death. It is whether its risk groups are reliable enough that a trial could be built on them, and whether they hold up in every kind of patient the trial will enrol.</p>
+
+<div class="flag"><p><b>A note on the data.</b> The four Part III labs did not use the same patients. Lab 9 used a <b>synthetic</b> lung adenocarcinoma cohort with computer-generated notes. Lab 10 used <b>real colorectal</b> tissue images. Lab 11 used a <b>synthetic breast-cancer stand-in</b>. Lab 12 used a <b>real advanced lung cancer cohort</b> (NCCTG, 228 patients). Only Labs 9 and 12 are lung. I follow one lung question throughout. Labs 10 and 11 show how the imaging and fusion parts should be built and checked, but their numbers are not results for lung patients, and I do not treat synthetic results as clinical findings.</p></div>
+
+<figure>
+<img style="width:80%;margin:0 auto" src="figures/fig1_schematic.png" alt="Flowchart of the application">
+<figcaption><b>Figure 1. How the application works.</b> At enrolment, three kinds of information are collected: the clinical record and notes (Lab 9), a tumour tissue slide (Lab 10) and the tumour's gene expression (Lab 11). These are combined into one model (early fusion, Lab 11), which gives each patient a predicted risk. Patients are then split into low, intermediate and high risk, and randomised within each group (Lab 12).</figcaption>
+</figure>
+
+<h2>2. The clinical record (Lab 9)</h2>
+<p>For the clinical layer I set up a synthetic population of 400 hospitalised patients with lung adenocarcinoma, about one in five of whom died. I chose three findings that genuinely come <i>before</i> a patient gets worse: a malignant pleural effusion (fluid around the lung, a sign of spreading disease), hypoxia (low oxygen) and cachexia (cancer-related weight loss and wasting). I also chose three things that happen <i>because</i> a patient is getting worse: draining the effusion, putting the patient on a ventilator, and moving to comfort care.</p>
+<p>Reading the notes properly mattered more than I expected. A simple keyword search found "effusion" in 189 patients, but only 111 actually had one. The rest were sentences like "no evidence of pleural effusion", a past history, or a family member. A model trained on raw keywords would have learned from patients who never had the finding.</p>
+<p>The first model looked excellent, with an AUROC of about 0.95. Most of that was <b>leakage</b>. The features doing the work were intubation, draining the effusion and dialysis. These are not warning signs. They are the record of doctors already responding to a patient who is dying. A model like that can only "predict" death once the medical team already knows. After I removed all four (including dialysis, which I had not planted myself and caught from the importance plot), the AUROC fell to <b>0.69</b>, so more than half of the model's apparent skill was leakage. The signals that were left make biological sense (Figure 2D). Lactate reflects poor oxygen delivery to tissues. Age reflects how much reserve a patient has. A malignant effusion reflects how far the cancer has spread within the chest.</p>
+<p>One honest result: once leakage is gone, the information pulled from the notes adds very little over the basic structured fields (age, sex, lactate, creatinine). Those alone give almost the same performance (Figure 3A). In this cohort, the main value of reading the notes was catching what <i>should not</i> be in the model, not finding new signal.</p>
+
+<h2>3. The tissue image (Lab 10)</h2>
+<p>For imaging, I fine-tuned an image model pretrained on everyday photos to tell colorectal cancer tissue from normal tissue on H&amp;E slides. It was right about 93% of the time on images it had never seen. This is colorectal tissue, not lung, so the result does not carry over directly. What carries over is how to decide whether an imaging model deserves trust.</p>
+<p>Grad-CAM shows which part of the image the model relied on (Figure 2A). On most tumour images it focused on crowded, disorganised epithelium with large nuclei, which is what a pathologist would look at. On normal images it focused on the regular gland structure. That is biologically plausible. Two images were less convincing. On one tumour image the model looked at the empty space inside a gland, not the cells around it. That was the right answer for the wrong reason. On one normal image that it called tumour, it focused on a dense, cell-packed patch that genuinely looks abnormal, so that mistake is understandable.</p>
+<p>The more important test was deliberately breaking the model. I gave every tumour image a slight warm colour tint, like the staining differences between hospitals, and retrained. The new model scored a perfect validation result. But once the tint was removed, it recognised only about a third of the tumours, and adding the tint to normal tissue made it call most of them cancer. It had learned the colour, not the disease. Its Grad-CAM still looked completely normal (Figure 2B), because a colour shift covers the whole image and has no single location to highlight. A heatmap that looks sensible is not proof. For trust, the model also has to be tested on slides from other hospitals, and checked for what happens when a suspected shortcut is removed.</p>
+
+<figure>
+<img style="width:76%;margin:0 auto" src="figures/fig3_explainability.png" alt="Explainability figure">
+<figcaption><b>Figure 2. What the models paid attention to.</b> <b>(A)</b> Grad-CAM on real colorectal tissue (red = the area that drove the prediction): three tumour images, then three normal images. The last one is a normal image wrongly called tumour. <b>(B)</b> The model trained on tinted tumour images: the heatmap looks normal even though the model depends on the colour. <b>(C)</b> Lab 9 feature importance with every feature: the top three are leakage (red). <b>(D)</b> After leakage is removed, lactate, age and malignant effusion carry the signal.</figcaption>
+</figure>
+
+<h2>4. Combining the data (Lab 11)</h2>
+<p>The question here was whether combining clinical, imaging and genetic data predicts survival better than any one of them alone, and whether it matters <i>how</i> they are combined. On their own, each type of data was weak. Genes were the best single source (AUROC 0.67). <b>Late fusion</b> builds a separate model for each data type and averages their answers. It helped only slightly (0.70). <b>Early fusion</b> puts all the data into one model from the start. It did much better (0.84).</p>
+<p>I chose early fusion, and the reason is about biology, not just the score. Outcome often depends on how two things act together. For example, a gene programme may only matter when the tissue also looks aggressive under the microscope. A model that sees genes and images separately and then averages can never learn that kind of combined effect. One model that sees both at once can. In this dataset that combined effect was built in by the generator, so the size of the gain is not a real biological finding. The pattern is the useful lesson: fusion only helps when the data types carry information that depends on each other.</p>
+<p>About a third of patients had no tissue slide, and in real clinics that is common, for example when a biopsy is too small or the case came from another hospital. When the image is missing, late fusion simply drops that vote and loses little. Early fusion has to fill in a guess and loses more (0.84 down to 0.75), but it still beat late fusion with full data. So I would use early fusion for patients with complete data and late fusion as a fallback, and flag those predictions. None of the lung cohorts had all three data types, so this combined lung model is a design that still needs the right data to be built.</p>
+
+<figure>
+<img style="width:86%;margin:0 auto" src="figures/fig2_performance.png" alt="Model performance figure">
+<figcaption><b>Figure 3. How well the models perform.</b> <b>(A)</b> ROC curves for the Lab 9 clinical model: with leakage (dotted), with leakage removed, and with only basic structured fields. <b>(B)</b> ROC curves for Lab 11: genes alone, late fusion and early fusion. <b>(C)</b> Calibration: whether predicted risk matches what actually happened. The clinical model is close to the diagonal. Early fusion is over-confident. <b>(D)</b> Performance in patient subgroups, with 95% intervals. Dotted lines show the overall result.</figcaption>
+</figure>
+
+<h2>5. From a prediction to a decision (Lab 12)</h2>
+<p>To turn risk into a decision, I used the real NCCTG cohort of 228 patients with advanced lung cancer, 165 of whom died during follow-up. This cohort has no notes, images or genes, so the risk score uses four things recorded at the start: how well the patient can carry out daily activities (ECOG and Karnofsky scores), how much weight they had lost, and their age. These are the same kind of signals that mattered in Lab 9. Weight loss is the measured version of cachexia. It reflects the body-wide inflammation and muscle loss that advanced cancer causes, which is why it is one of the strongest prognostic signs in lung cancer.</p>
+<table>
+<tr><th>Risk group</th><th class="n">Patients</th><th class="n">Median survival</th><th class="n">Alive at 1 year</th></tr>
+<tr><td>Low</td><td class="n">76</td><td class="n">394 days</td><td class="n">55%</td></tr>
+<tr><td>Intermediate</td><td class="n">76</td><td class="n">363 days</td><td class="n">47%</td></tr>
+<tr><td>High</td><td class="n">76</td><td class="n">212 days</td><td class="n">22%</td></tr>
+</table>
+<p>The groups clearly differ in survival (Figure 4A, log-rank p = 0.0001), but the score does not really make three groups. Low and intermediate risk are almost the same. What it does well is pick out a high-risk third whose median survival is about half that of everyone else. The curves also come together after about 600 days, which suggests most of the score's effect is early. That makes sense: poor fitness and weight loss predict who dies in the first year, but by about two years most patients with advanced disease from that era had died regardless of their score.</p>
+<p><b>The subgroup result is the most important thing in this section.</b> The score works similarly in men and women. In patients under 65 it separates survival clearly (Figure 4B). In patients 65 and over it does not work at all (Figure 4C): the three curves overlap. Part of the reason is that age is in the score, so older patients get pushed into higher groups automatically. I also think there is a biological reason. Older patients die of many things besides their cancer (heart disease, other illnesses, frailty), and a score built on cancer-related decline cannot capture those. This matters because the typical lung cancer patient is around 70. A score that only works in younger patients would leave the majority of real trial patients poorly balanced.</p>
+<p><b>Trial design.</b> The score measures how sick a patient is, not how they would respond to a particular drug. That makes it <i>prognostic</i>, not <i>predictive</i>, so I chose a <b>stratified</b> design: everyone can enrol, and randomisation is balanced within risk groups. An enriched design that only enrolled high-risk patients would increase the number of deaths, which helps the statistics, but it would not make any drug work better. It would also select the patients least able to tolerate treatment. To detect a 30% reduction in risk of death, the trial needs about 426 patients. That is larger than nearly 9 in 10 lung adenocarcinoma trials on ClinicalTrials.gov, and more than a hundred trials are currently competing for the same patients. My simulation said 25 sites could enrol in under two years, but because of that competition I would plan for 30 to 35 sites. Given the age result, I would stratify by age group as well as risk group.</p>
+
+<figure>
+<img src="figures/fig4_survival.png" alt="Kaplan-Meier survival by risk group">
+<figcaption><b>Figure 4. Survival by predicted risk group, real NCCTG lung cancer cohort.</b> <b>(A)</b> All 228 patients: the high-risk group does clearly worse. <b>(B)</b> Patients under 65: the groups separate well. <b>(C)</b> Patients 65 and over: the score does not separate survival. The overall result hides this failure.</figcaption>
+</figure>
+
+<h2>6. Connecting back to Parts I and II</h2>
+<p><b>Where it connects.</b> Parts I to III share the same disease. In Part I, combining RNA, protein and genetic evidence from lung adenocarcinoma ranked <b>FGFR2</b> as my top target, and the structure work showed it has a real drug-binding pocket. In my Part II knowledge graph it sat next to the established lung cancer drivers EGFR, KRAS and ALK. The graph also suggested <b>nintedanib</b>, a fibrosis drug that also blocks FGFR receptors, as a repurposing candidate. In Figure 1, the gene box is where these targets would enter a lung model. The trial design links back too. Drugs against FGFR only work in tumours that carry FGFR alterations, so FGFR2 status would be a <i>predictive</i> marker. A predictive marker would justify an enriched trial that only enrols patients whose tumours have the alteration. My clinical score is only prognostic, which is why I chose stratification. The marker I have and the marker this kind of trial really needs are different things.</p>
+<p><b>Where it breaks.</b> I could not test any Part I target on patients. NCCTG has no molecular data, the Lab 9 patients are synthetic, and the Lab 11 genes are synthetic breast-cancer data. My Part I list ranks genes by tumour-versus-normal differences, not patients by risk, so there was nothing to score individuals with. There is also a biological gap. FGFR2 ranked first because it is <i>lower</i> in tumour than in normal lung, which is not the same as the activating mutations or fusions that make FGFR drugs work. Even with a matched cohort, I would need FGFR2 alteration status, not expression. The genetic layer, such as the CLPTM1L region, and the CYP1A1 carcinogen-metabolism group in my knowledge graph describe <i>who develops</i> lung cancer. That is useful for prevention and screening, but not for predicting survival once the disease is advanced. My variant work on CYP2C9 (warfarin) has no link to lung cancer. The Part II lesson that does carry over is from the polygenic score module: a score built in one population loses accuracy in others. A risk score built on an older, mostly single-region US cohort should not be assumed to work elsewhere until it is tested.</p>
+
+<h2>7. Limitations, validation and deployment</h2>
+<ul>
+<li><b>Calibration, not just ranking.</b> A good AUROC means the model puts patients in the right order. It does not mean the predicted percentages are right. The Lab 9 model's predicted risks roughly match reality. The early-fusion model was over-confident, calling patients almost certainly fine or almost certainly dying (Figure 3C). It would need recalibration before any risk cut-off could be trusted.</li>
+<li><b>Subgroups.</b> The score fails in patients 65 and over, which is the biggest problem in this work. Other subgroup estimates were based on small numbers with wide uncertainty, so a moderate difference between groups could easily be missed.</li>
+<li><b>Validation not yet done.</b> Every result here comes from within a single dataset. Before anyone used this, it would need testing on a separate, modern lung cancer cohort with notes, slides and molecular data. NCCTG patients were treated before targeted drugs and immunotherapy existed. Today, EGFR and ALK status and PD-L1 strongly shape survival, and the score knows nothing about them. A sensible next step would be a "silent" run: make predictions on new patients without acting on them, then check them against what happens.</li>
+<li><b>Explainability and trust.</b> Lab 10 showed that a reassuring heatmap can hide a model that has learned the wrong thing. Any imaging part would need images from several hospitals, colour normalisation, and routine checks for shortcuts. On the clinical side, every feature has to pass a simple test: could this be true of a patient who is doing well? If not, it is probably leakage.</li>
+<li><b>Missing data and real-world records.</b> Slides and gene tests will often be missing, and usually not at random. Real notes are messier than synthetic ones: sicker patients get longer, more frequent notes, so the amount written can itself leak severity. Performance scores like ECOG are judged by clinicians and vary between them.</li>
+<li><b>Deployment.</b> A reviewer would ask that the model use only information available at enrolment, that the risk groups be fixed before the trial starts, that performance be monitored as treatment standards change, and that the score never be used to <i>exclude</i> patients, since it works worst in older patients.</li>
+</ul>
+<p><b>Bottom line.</b> A simple score built from fitness, weight loss and age can identify the highest-risk third of patients with advanced lung cancer. It could be used today as <i>one</i> factor for balancing a trial, but only alongside age groups. Combining clinical, imaging and genetic data is a promising design, but it is not yet a validated lung model. The most valuable steps in this work were not adding more data. They were finding leakage, shortcuts and the subgroup where the model fails.</p>
+
+<p class="small"><b>AI tool use.</b> Claude (Anthropic) was used to regenerate figures from my existing lab notebooks (adding confidence intervals, calibration and subgroup survival plots), to help draft and lay out this document, and to check my numbers against my lab reports. All results come from my own Part III labs. The biological and clinical interpretation is my own, and I reviewed and edited every section.</p>
+
+<h2 style="margin-top:8pt">References</h2>
+<div class="refs">
+<p>Collins, G. S., et al. (2024). TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. <i>BMJ, 385</i>, e078378.</p>
+<p>Harkema, H., Dowling, J. N., Thornblade, T., &amp; Chapman, W. W. (2009). ConText: an algorithm for determining negation, experiencer, and temporal status from clinical reports. <i>J Biomed Inform, 42</i>(5), 839–851.</p>
+<p>Howard, F. M., et al. (2021). The impact of site-specific digital histology signatures on deep learning model accuracy and bias. <i>Nat Commun, 12</i>, 4423.</p>
+<p>Loprinzi, C. L., et al. (1994). Prospective evaluation of prognostic variables from patient-completed questionnaires. North Central Cancer Treatment Group. <i>J Clin Oncol, 12</i>(3), 601–607.</p>
+<p>Schoenfeld, D. A. (1983). Sample-size formula for the proportional-hazards regression model. <i>Biometrics, 39</i>(2), 499–503.</p>
+<p>Selvaraju, R. R., et al. (2017). Grad-CAM: visual explanations from deep networks via gradient-based localization. <i>Proc IEEE ICCV</i>, 618–626.</p>
+<p>Yang, J., et al. (2023). MedMNIST v2: a large-scale lightweight benchmark for 2D and 3D biomedical image classification. <i>Sci Data, 10</i>, 41.</p>
+</div>
+
+</body>
+</html>
